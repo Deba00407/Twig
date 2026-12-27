@@ -1,4 +1,4 @@
-use std::{fs, io, path::Path};
+use std::{fs, io, path::Path, process::Command};
 
 const DEFAULT_REPO_DIR: &str = ".twig";
 
@@ -23,6 +23,17 @@ fn create_sub_dirs(root_path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn hide_dirs(root_path: &Path) -> io::Result<()> {
+    let status = Command::new("attrib").arg("+h").arg(root_path).status()?;
+
+    if status.success() {
+        Ok(())
+    } else {
+        Err(io::Error::other("Could not hide the directories"))
+    }
+}
+
 pub struct GitRepository {}
 
 impl Repository for GitRepository {
@@ -31,6 +42,9 @@ impl Repository for GitRepository {
 
         // Fails here if it already exists, so nothing gets deleted
         fs::create_dir(root)?;
+
+        // try hiding the created dirs
+        hide_dirs(root)?;
 
         // create hooks, objects, refs and info
         // Revert if the creation fails
